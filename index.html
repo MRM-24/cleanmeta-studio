@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CleanMeta Studio — AI Metadata Remover (Keep Camera EXIF)</title>
+  <meta name="description" content="Strip C2PA, XMP, IPTC, and AI-detection metadata from JPEG, PNG, and WebP images while preserving original camera details and capture date. 100% private, client-side, lossless." />
+  <link rel="stylesheet" href="./styles.css" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230ea5e9'/%3E%3Cpath d='M9 17l4.5 4.5L23 11' stroke='%23fff' stroke-width='3.2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="m9 12 2 2 4-4"/>
+          </svg>
+        </div>
+        <div>
+          <h1>CleanMeta Studio</h1>
+          <p class="brand-sub">Strip AI &amp; edit provenance · Keep real camera EXIF</p>
+        </div>
+      </div>
+
+      <div class="privacy-pill" title="All binary processing runs locally in your browser">
+        <span class="dot"></span>
+        100% Client-Side · Zero Uploads
+      </div>
+    </header>
+
+    <main class="main-content">
+      <!-- Mode & Options Panel -->
+      <section class="controls-card" aria-label="Cleaning mode and options">
+        <div class="mode-grid" role="radiogroup" aria-label="Cleaning mode">
+          <label class="mode-option active" id="modeSmartCard">
+            <input type="radio" name="cleanMode" value="smart" checked />
+            <div class="mode-head">
+              <span class="mode-title">Smart AI Clean</span>
+              <span class="badge badge-recommended">Recommended</span>
+            </div>
+            <p class="mode-desc">
+              Removes <strong>C2PA / Content Credentials</strong>, <strong>XMP</strong> (Adobe Firefly, Photoshop, IPTC <code>DigitalSourceType</code>), <strong>IPTC</strong>, PNG AI prompts, and EXIF <code>Software</code> tags — while <strong>preserving camera model, lens, exposure &amp; date taken</strong>. Zero quality loss.
+            </p>
+          </label>
+
+          <label class="mode-option" id="modeFullCard">
+            <input type="radio" name="cleanMode" value="full" />
+            <div class="mode-head">
+              <span class="mode-title">Full Metadata Scrub</span>
+              <span class="badge badge-neutral">Strip All</span>
+            </div>
+            <p class="mode-desc">
+              Removes <strong>every metadata tag</strong> (EXIF, XMP, IPTC, C2PA, GPS, comments), leaving only clean image pixels and color profile. Optional pixel re-encode available below.
+            </p>
+          </label>
+        </div>
+
+        <div class="options-bar">
+          <label class="toggle-chip" id="keepGpsWrap">
+            <input type="checkbox" id="keepGpsToggle" />
+            <span>Keep GPS location</span>
+          </label>
+
+          <label class="toggle-chip" id="stripCommentsWrap">
+            <input type="checkbox" id="stripCommentsToggle" checked />
+            <span>Strip descriptions &amp; comments</span>
+          </label>
+
+          <label class="toggle-chip hidden" id="reencodeWrap">
+            <input type="checkbox" id="reencodeToggle" />
+            <span>Deep pixel re-encode (Canvas)</span>
+          </label>
+        </div>
+      </section>
+
+      <!-- Drop Zone -->
+      <section class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Upload images by clicking, dragging, or pasting">
+        <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" multiple hidden />
+        <div class="dropzone-inner">
+          <div class="drop-icon" aria-hidden="true">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="17 8 12 3 7 8"/>
+              <line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+          </div>
+          <h2>Drop photos here, click to browse, or paste</h2>
+          <p>Supports <strong>JPEG, PNG, and WebP</strong> · Single or batch processing · Instant lossless cleaning</p>
+          <button type="button" class="btn btn-primary" id="browseBtn">Choose Images</button>
+        </div>
+      </section>
+
+      <!-- Batch Toolbar -->
+      <section class="batch-bar hidden" id="batchBar">
+        <div class="batch-stats" id="batchStats">0 images cleaned</div>
+        <div class="batch-actions">
+          <button type="button" class="btn btn-secondary" id="clearAllBtn">Clear All</button>
+          <button type="button" class="btn btn-primary" id="downloadAllBtn">Download All (.zip)</button>
+        </div>
+      </section>
+
+      <!-- Results List -->
+      <section class="results-list" id="resultsList" aria-live="polite"></section>
+
+      <!-- How It Works Reference -->
+      <section class="info-grid" aria-label="What gets cleaned">
+        <div class="info-card">
+          <h3>What triggers "AI Info" on Meta / IG?</h3>
+          <ul>
+            <li><strong>C2PA / Content Credentials</strong> (JPEG <code>APP11</code>, PNG <code>caBX</code>, WebP <code>C2PA</code>)</li>
+            <li><strong>IPTC DigitalSourceType</strong> inside XMP (<code>trainedAlgorithmicMedia</code>, <code>compositeWithTrainedAlgorithmicMedia</code>)</li>
+            <li><strong>Adobe / Editor XMP &amp; IPTC</strong> (Photoshop, Lightroom, Firefly, Generative Fill history)</li>
+            <li><strong>EXIF Software &amp; PNG Text Chunks</strong> (Snapseed, Midjourney, Stable Diffusion, ComfyUI)</li>
+          </ul>
+        </div>
+        <div class="info-card">
+          <h3>What stays intact in Smart Mode?</h3>
+          <ul>
+            <li><strong>Original Pixels</strong> — binary copy with zero re-compression or quality loss</li>
+            <li><strong>Camera &amp; Lens EXIF</strong> — Make, Model, Lens, Aperture, Shutter Speed, ISO, Focal Length</li>
+            <li><strong>Capture Date &amp; Orientation</strong> — DateTimeOriginal &amp; display rotation</li>
+            <li><strong>Color Accuracy</strong> — Embedded ICC Color Profile (<code>sRGB</code> / <code>Display P3</code>)</li>
+          </ul>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <p>CleanMeta Studio · Runs 100% locally in your browser. Nothing is ever uploaded to a server.</p>
+    </footer>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
